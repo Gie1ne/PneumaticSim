@@ -77,24 +77,5 @@ The pressure gauge has two ports: `1` inlet and `2` outlet/pass-through.
 6. Double-tap a pipe in Operate mode to delete it.
 7. Drag empty space to orbit; pinch or scroll to zoom.
 
-## Publish on GitHub Pages
-
-1. Create a new GitHub repository, for example `pneumo-bench`.
-2. Upload all files from this zip to the repository root:
-   - `index.html`
-   - `manifest.json`
-   - `sw.js`
-   - `icon-192.png`
-   - `icon-512.png`
-   - `README.md`
-3. In the repository, open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select branch `main` and folder `/ (root)`, then save.
-6. Open the GitHub Pages URL after deployment finishes.
-
-GitHub Pages serves the app over HTTPS, so the PWA manifest and service worker can work for installation and offline use after the first load.
-
-## Notes
-
-- Three.js and fonts are loaded from CDNs, so the first load needs internet.
+the first load needs internet.
 - Actuation type, mirror, dominant signal, and flow rate are saved in valve configuration; designation, subtype, and initial position affect ports/logic.
