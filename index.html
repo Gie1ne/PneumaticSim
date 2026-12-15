@@ -100,6 +100,19 @@ body.dark #dock button.catBtn.open{background:#38bdf8;color:#02111f;border-color
  header button{padding:7px 9px;font-size:12px}
  #helpBtn{width:36px;height:36px;flex:none}
 }
+
+.headerStack{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#consoleBtn{font-weight:800}
+#consoleBtn.act{background:var(--line);color:#fff;box-shadow:0 0 18px rgba(0,145,220,.55)}
+body.dark #consoleBtn.act{background:#38bdf8;color:#02111f}
+#joystickWrap{display:none;margin-top:4px;text-align:center}
+#joystickWrap.open{display:block}
+#joystick{width:62px;height:62px;margin:0 auto;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle at 50% 50%,rgba(0,145,220,.18) 0 28%,transparent 29%),var(--panel);position:relative;touch-action:none;box-shadow:inset 0 0 18px rgba(0,145,220,.25)}
+#joystick:before,#joystick:after{content:"";position:absolute;background:var(--line);opacity:.45;left:50%;top:8px;bottom:8px;width:1px}
+#joystick:after{left:8px;right:8px;top:50%;bottom:auto;width:auto;height:1px}
+#joyKnob{position:absolute;left:50%;top:50%;width:28px;height:28px;border-radius:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#38bdf8,#0369a1);border:2px solid #e0f2fe;box-shadow:0 6px 16px rgba(0,0,0,.35);z-index:1}
+#joystickLabel{font-size:9px;font-weight:800;color:var(--dim);margin-top:3px;letter-spacing:.06em}
+@media(max-width:720px){#joystick{width:54px;height:54px}#joyKnob{width:24px;height:24px}.headerStack{gap:4px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -108,7 +121,7 @@ body.dark #dock button.catBtn.open{background:#38bdf8;color:#02111f;border-color
   <button id="helpBtn" aria-label="Help">?</button>
   <button id="air" aria-pressed="false"><i></i><span id="bar">Air off</span></button>
   <button id="theme" aria-pressed="false">🌙 Dark</button>
-  <button id="reset">Reset</button>
+  <span class="headerStack"><button id="reset">Reset</button><button id="consoleBtn" aria-pressed="false">🎮 Console</button></span>
 </header>
 <div id="hint"></div>
 
@@ -206,9 +219,18 @@ const m={name:"Pneumo Bench 3D Pneumatic Trainer",short_name:"Pneumo Bench",disp
 
 const cv=$('#c'),R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio||1,2));
-const S=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.1,200),O={th:.7,ph:.95,d:26};
+const S=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.1,200),O={th:.7,ph:.95,d:26},camTarget={x:0,z:0},joy={x:0,y:0,active:false};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function setCam(){cam.position.set(O.d*Math.sin(O.ph)*Math.sin(O.th),O.d*Math.cos(O.ph),O.d*Math.sin(O.ph)*Math.cos(O.th));cam.lookAt(0,0,0)}
+function setCam(){
+ if(joy.active&&(joy.x||joy.y)){
+  const speed=.22,sin=Math.sin(O.th),cos=Math.cos(O.th);
+  // Joystick up = walk forward into screen, down = reverse, left/right = sideward
+  camTarget.x=clamp(camTarget.x+(-joy.y*-sin+joy.x*cos)*speed,-20,20);
+  camTarget.z=clamp(camTarget.z+(-joy.y*-cos-joy.x*sin)*speed,-20,20);
+ }
+ cam.position.set(camTarget.x+O.d*Math.sin(O.ph)*Math.sin(O.th),O.d*Math.cos(O.ph),camTarget.z+O.d*Math.sin(O.ph)*Math.cos(O.th));
+ cam.lookAt(camTarget.x,0,camTarget.z);
+}
 function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 S.add(new T.HemisphereLight(0xfff2d6,0x1d3a35,1));
@@ -508,6 +530,43 @@ function actionChip(id,label){const b=document.createElement('button');const par
 [['hand','▶ Operate'],['pipe','⌁ Pipe'],['move','✥ Move'],['erase','⌫ Erase']].forEach(a=>actionChip(...a));
 const undoBtn=document.createElement('button');undoBtn.innerHTML='<span class="actionIcon">↶</span> <span class="actionText">Undo</span>';undoBtn.title='Undo';undoBtn.onclick=undo;actions.appendChild(undoBtn);
 const redoBtn=document.createElement('button');redoBtn.innerHTML='<span class="actionIcon">↷</span> <span class="actionText">Redo</span>';redoBtn.title='Redo';redoBtn.onclick=redo;actions.appendChild(redoBtn);
+const joystickWrap=document.createElement('div');joystickWrap.id='joystickWrap';
+joystickWrap.innerHTML='<div id="joystick" aria-label="Camera joystick"><div id="joyKnob"></div></div><div id="joystickLabel">WALK</div>';
+actions.appendChild(joystickWrap);
+const joystick=joystickWrap.querySelector('#joystick'),joyKnob=joystickWrap.querySelector('#joyKnob');
+function setJoystick(clientX,clientY){
+ const r=joystick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=(clientX-cx)/(r.width/2),dy=(clientY-cy)/(r.height/2);
+ const len=Math.hypot(dx,dy);if(len>1){dx/=len;dy/=len}
+ joy.x=dx;joy.y=dy;joy.active=true;
+ joyKnob.style.transform=`translate(calc(-50% + ${dx*18}px),calc(-50% + ${dy*18}px))`;
+}
+function resetJoystick(){joy.x=0;joy.y=0;joy.active=false;joyKnob.style.transform='translate(-50%,-50%)'}
+joystick.addEventListener('pointerdown',e=>{e.preventDefault();joystick.setPointerCapture(e.pointerId);setJoystick(e.clientX,e.clientY)});
+joystick.addEventListener('pointermove',e=>{if(joy.active)setJoystick(e.clientX,e.clientY)});
+joystick.addEventListener('pointerup',resetJoystick);
+joystick.addEventListener('pointercancel',resetJoystick);
+$('#consoleBtn').onclick=()=>{
+ const open=joystickWrap.classList.toggle('open');
+ $('#consoleBtn').classList.toggle('act',open);
+ $('#consoleBtn').setAttribute('aria-pressed',open);
+ if(!open)resetJoystick();
+ $('#hint').textContent=open?'Game console on: joystick near Undo/Redo walks forward, reverse, and sideward.':'Game console off.';
+};
+window.addEventListener('keydown',e=>{
+ if(!joystickWrap.classList.contains('open'))return;
+ const k=e.key.toLowerCase();
+ if(k==='w'||k==='arrowup'){joy.y=-1;joy.active=true}
+ if(k==='s'||k==='arrowdown'){joy.y=1;joy.active=true}
+ if(k==='a'||k==='arrowleft'){joy.x=-1;joy.active=true}
+ if(k==='d'||k==='arrowright'){joy.x=1;joy.active=true}
+});
+window.addEventListener('keyup',e=>{
+ const k=e.key.toLowerCase();
+ if(['w','s','arrowup','arrowdown'].includes(k))joy.y=0;
+ if(['a','d','arrowleft','arrowright'].includes(k))joy.x=0;
+ if(!joy.x&&!joy.y)resetJoystick();
+});
 const ray=new T.Raycaster(),ndc=new T.Vector2(),plane=new T.Plane(V(0,1,0),0);
 let openCategory=null;
 const categories=[...new Set(TYPES.map(([id])=>CATALOG[id].cat))];
