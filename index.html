@@ -184,6 +184,11 @@ header>button,header .headerStack button{height:42px;min-height:42px;display:inl
  .utilityWrap.open .utilityTray{max-width:230px}
 }
 .expandedCategory button{touch-action:pan-x}
+
+#flowModal{position:fixed;inset:0;z-index:46;display:none;place-items:center;background:rgba(2,6,23,.5);backdrop-filter:blur(4px);padding:14px}
+#flowModal.open{display:grid}
+#specialModal{position:fixed;inset:0;z-index:47;display:none;place-items:center;background:rgba(2,6,23,.5);backdrop-filter:blur(4px);padding:14px}
+#specialModal.open{display:grid}
 </style></head><body>
 <canvas id="c"></canvas>
 <header>
@@ -255,11 +260,34 @@ header>button,header .headerStack button{height:42px;min-height:42px;display:inl
   <section class="configBox">
    <label>Opening: <span id="flowOpeningValue">60%</span></label>
    <input id="flowOpening" type="range" min="0" max="100" step="5" value="60" style="width:100%">
+   <label>Metering mode</label>
+   <select id="flowMode"><option value="meter-out">Meter-out — throttled exhaust, free inflow</option><option value="meter-in">Meter-in — throttled inflow, free exhaust</option><option value="throttle-both">Throttle both directions</option><option value="check-only">Check only — one-way, no throttle</option></select>
    <label>Direction</label>
    <select id="flowDirection"><option value="12">1 → 2</option><option value="21">2 → 1</option><option value="both">Both directions</option></select>
    <p style="font-size:12px;color:var(--dim);line-height:1.45">0% fully closes the passage. Lower opening slows cylinder movement and airflow animation.</p>
   </section>
   <div class="configActions"><button id="flowCancel">Cancel</button><button id="flowOk" style="background:var(--line);color:#fff;font-weight:800">OK</button></div>
+ </div>
+</div>
+
+<div id="specialModal" role="dialog" aria-modal="true" aria-label="Pressure and time delay configuration">
+ <div class="valveCard" style="width:min(460px,96vw)">
+  <h2 id="specialModalTitle">Configure valve</h2>
+  <section class="configBox">
+   <div id="pressureFields">
+    <label>Set pressure: <span id="setPressureValue">4.0 bar</span></label>
+    <input id="setPressure" type="range" min="0.5" max="10" step="0.5" value="4" style="width:100%">
+    <p style="font-size:12px;color:var(--dim)">Opens 1 → 2 when supply pressure reaches the set pressure. Supply is 6.0 bar, so settings above 6 bar stay closed.</p>
+   </div>
+   <div id="timerFields">
+    <label>Time delay: <span id="delayValue">3.0 s</span></label>
+    <input id="delaySeconds" type="range" min="0.5" max="30" step="0.5" value="3" style="width:100%">
+    <label>Mode</label>
+    <select id="timerMode"><option value="NO">Normally Closed — delayed ON (NO timer)</option><option value="NC">Normally Open — delayed OFF (NC timer)</option></select>
+    <p style="font-size:12px;color:var(--dim)">Timer starts when port 1 is pressurized. After the delay, the valve switches.</p>
+   </div>
+  </section>
+  <div class="configActions"><button id="specialCancel">Cancel</button><button id="specialOk" style="background:var(--line);color:#fff;font-weight:800">OK</button></div>
  </div>
 </div>
 <div id="valveModal" role="dialog" aria-modal="true" aria-label="Valve configuration">
@@ -399,7 +427,7 @@ function genericValve(g,type){
 }
 function genericBlock(g){g.add(at(box(1.55,.22,1.15,M.al),0,.11,0));g.add(at(box(1.25,.95,.9,M.blk),0,.72,0));[-.68,.68].forEach(x=>g.add(at(box(.14,.95,.95,M.fb),x,.72,0)))}
 ['valve22nc','valve22no','valve32nc','valve32no','valve32sol','valve42','valve52single','valve52double','valve52pilot','valve52pilotSpring','valve53closed','valve53exhaust','valve53pressure'].forEach(t=>B[t]=g=>genericValve(g,t));
-B.single=B.cylinder;B.dualrod=B.cylinder;B.vacuumgen=genericBlock;B.check=genericBlock;B.shuttle=genericBlock;B.simultaneity=genericBlock;B.quickexhaust=genericBlock;B.gauge=g=>{g.add(at(box(1.7,.22,1.1,M.al),0,.11,0));g.add(at(box(.7,.75,.7,M.blk),0,.58,0));
+B.single=B.cylinder;B.dualrod=B.cylinder;B.vacuumgen=genericBlock;B.check=genericBlock;B.shuttle=genericBlock;B.simultaneity=genericBlock;B.quickexhaust=genericBlock;B.pressurevalve=genericBlock;B.timedelay=genericBlock;B.gauge=g=>{g.add(at(box(1.7,.22,1.1,M.al),0,.11,0));g.add(at(box(.7,.75,.7,M.blk),0,.58,0));
 [-.85,.85].forEach(x=>g.add(at(hz(cyl(.14,.5,M.nick)),x,1,0)));
 const rim=at(cyl(.62,.18,M.blk),0,1.35,.18);rim.rotation.x=Math.PI/2;g.add(rim);
 const face=at(cyl(.54,.2,M.ivory),0,1.35,.2);face.rotation.x=Math.PI/2;g.add(face);
@@ -433,6 +461,8 @@ const CATALOG={
  shuttle:{label:'Shuttle OR Valve',cat:'Logic',ports:[PORT('11',-.95,0),PORT('12',.95,0),PORT('2',0,-.8)]},
  simultaneity:{label:'Simultaneity AND',cat:'Logic',ports:[PORT('11',-.95,0),PORT('12',.95,0),PORT('2',0,-.8)]},
  quickexhaust:{label:'Quick Exhaust',cat:'Control',ports:[PORT('1',-.95,0),PORT('2',0,-.8),PORT('3',.95,0)]},
+ pressurevalve:{label:'Pressure Valve',cat:'Control',ports:[PORT('1',-.85,.45),PORT('2',0,-.75),PORT('3',.85,.45)]},
+ timedelay:{label:'Time Delay Valve',cat:'Control',ports:[PORT('1',-.85,.45),PORT('2',0,-.75),PORT('3',.85,.45)]},
  gauge:{label:'Pressure Gauge',cat:'Control',ports:[PORT('1',-.85,0),PORT('2',.85,0)]}
 };
 const TYPES=Object.entries(CATALOG).map(([id,v])=>[id,v.label]);
@@ -487,7 +517,7 @@ function redo(){if(!future.length)return;history.push(snapshot());restore(future
 function addNode(type,x,z,state,id,config){
  const g=new T.Group();(B[type]||genericBlock)(g);g.position.set(x,0,z);
  id=id||nid++;nid=Math.max(nid,id+1);g.userData.nid=id;
- const n={id,type,x,z,g,state:state||0,on:false,ext:0,targetExt:0,lv:.6,ang:0,nd:0,portMeshes:{},livePorts:new Set(),stateLabel:null,config:config||((type==='flow'||type==='check')?{description:CATALOG[type].label,opening:60,direction:type==='check'?'12':'both'}:type==='valve52pilotSpring'?{description:'5/2 Way DCV',left:'Piloted',right:'Spring-returned',flow:60,initial:0}:{description:CATALOG[type].label,left:'Spring-returned',right:'Pneumatically / Electrically',flow:60,initial:0})};
+ const n={id,type,x,z,g,state:state||0,on:false,ext:0,targetExt:0,lv:.6,ang:0,nd:0,portMeshes:{},livePorts:new Set(),stateLabel:null,config:config||(type==='pressurevalve'?{description:'Pressure Valve',setPressure:4}:type==='timedelay'?{description:'Time Delay Valve',delay:3,mode:'NO'}:(type==='flow'||type==='check')?{description:CATALOG[type].label,opening:60,direction:type==='check'?'12':'both',mode:type==='check'?'check-only':'meter-out'}:type==='valve52pilotSpring'?{description:'5/2 Way DCV',left:'Piloted',right:'Spring-returned',flow:60,initial:0}:{description:CATALOG[type].label,left:'Spring-returned',right:'Pneumatically / Electrically',flow:60,initial:0})};
  CATALOG[type].ports.forEach(port=>{
   const fitting=new T.Group();fitting.position.set(port.x,port.y,port.z);
   const body=cyl(.17,.34,M.nick);body.rotation.x=Math.PI/2;fitting.add(body);
@@ -563,10 +593,17 @@ function internalEdges(n){
   case 'flow':case 'check':{
    const opening=n.config&&n.config.opening!==undefined?n.config.opening:60;
    const dir=(n.config&&n.config.direction)||(n.type==='check'?'12':'both');
-   if(opening>0){if(dir==='12'||dir==='both')add('1','2');if(dir==='21'||dir==='both')add('2','1')}
+   const mode=(n.config&&n.config.mode)||(n.type==='check'?'check-only':'meter-out');
+   if(n.type==='flow'&&(mode==='meter-in'||mode==='meter-out')){both('1','2')}
+   else if(opening>0){if(dir==='12'||dir==='both')add('1','2');if(dir==='21'||dir==='both')add('2','1')}
    break;
   }
   case 'quickexhaust':add('1','2');break;
+  case 'pressurevalve':n.state?both('1','2'):both('2','3');break;
+  case 'timedelay':{
+   const actuated=(n.config&&n.config.mode==='NC')?!n.state:!!n.state;
+   actuated?both('1','2'):both('2','3');break;
+  }
   case 'shuttle':add('11','2');add('12','2');break;
   case 'vacuumgen':add('1','3');add('1','2');break;
   case 'valve22nc':if(n.state)both('1','2');break;
@@ -602,8 +639,31 @@ function sim(depth){depth=depth||0;
   const pilots=nodes.filter(n=>((n.type==='valve52pilot'||n.type==='valve52pilotSpring')&&live.has(key(n.id,'14'))&&n.state!==1)||(n.type==='valve52pilot'&&!live.has(key(n.id,'14'))&&live.has(key(n.id,'12'))&&n.state!==0)||(n.type==='valve52pilotSpring'&&!live.has(key(n.id,'14'))&&n.state!==0));
   if(pilots.length){pilots.forEach(n=>n.state=live.has(key(n.id,'14'))?1:0);if(depth<6)return sim(depth+1)}
  }
- const liveFlowOpenings=nodes.filter(n=>(n.type==='flow'||n.type==='check')&&(live.has(key(n.id,'1'))||live.has(key(n.id,'2')))).map(n=>(n.config&&n.config.opening!==undefined?n.config.opening:60)/100);
+ const liveFlowOpenings=nodes.filter(n=>(n.type==='flow'||n.type==='check')&&(live.has(key(n.id,'1'))||live.has(key(n.id,'2')))).map(n=>{
+   const mode=(n.config&&n.config.mode)||(n.type==='check'?'check-only':'meter-out');
+   if(mode==='check-only')return 1;
+   return (n.config&&n.config.opening!==undefined?n.config.opening:60)/100;
+  });
  const globalFlowFactor=liveFlowOpenings.length?Math.min(...liveFlowOpenings):1;
+ // pressure/timer state
+ let stateChanged=false;
+ nodes.forEach(n=>{
+  if(n.type==='pressurevalve'){
+   const setP=n.config&&n.config.setPressure!==undefined?n.config.setPressure:4;
+   const shouldOpen=live.has(key(n.id,'1'))&&6>=setP;
+   if(!!n.state!==shouldOpen){n.state=shouldOpen?1:0;stateChanged=true}
+  }
+  if(n.type==='timedelay'){
+   const delay=((n.config&&n.config.delay)||3)*1000;
+   if(live.has(key(n.id,'1'))){
+    if(!n.timerStart)n.timerStart=Date.now();
+    const shouldActuate=Date.now()-n.timerStart>=delay;
+    if(!!n.state!==shouldActuate){n.state=shouldActuate?1:0;stateChanged=true}
+    if(!shouldActuate)setTimeout(()=>sim(),Math.max(50,delay-(Date.now()-n.timerStart)));
+   }else if(n.timerStart||n.state){n.timerStart=0;if(n.state){n.state=0;stateChanged=true}}
+  }
+ });
+ if(stateChanged&&depth<6)return sim(depth+1);
  nodes.forEach(n=>{n.flowFactor=globalFlowFactor;updateValveLabel(n);
   n.livePorts=new Set(CATALOG[n.type].ports.map(p=>p.name).filter(name=>live.has(key(n.id,name))));
   n.on=n.livePorts.size>0;
@@ -828,6 +888,7 @@ function openFlowConfig(n){
  $('#flowOpening').value=c.opening!==undefined?c.opening:60;
  $('#flowOpeningValue').textContent=$('#flowOpening').value+'%';
  $('#flowDirection').value=c.direction||(n.type==='check'?'12':'both');
+ $('#flowMode').value=c.mode||(n.type==='check'?'check-only':'meter-out');
  $('#flowModal').classList.add('open');
 }
 $('#flowOpening').addEventListener('input',e=>$('#flowOpeningValue').textContent=e.target.value+'%');
@@ -836,10 +897,36 @@ $('#flowModal').addEventListener('pointerdown',e=>{if(e.target.id==='flowModal')
 $('#flowOk').onclick=()=>{
  if(!flowNode)return;
  pushHistory();
- flowNode.config={...(flowNode.config||{}),opening:Number($('#flowOpening').value),direction:$('#flowDirection').value};
+ flowNode.config={...(flowNode.config||{}),opening:Number($('#flowOpening').value),direction:$('#flowDirection').value,mode:$('#flowMode').value};
  $('#flowModal').classList.remove('open');
- $('#hint').textContent=CATALOG[flowNode.type].label+' set to '+flowNode.config.opening+'% opening, direction '+$('#flowDirection').selectedOptions[0].textContent+'.';
+ $('#hint').textContent=CATALOG[flowNode.type].label+' set to '+flowNode.config.opening+'% opening, direction '+$('#flowDirection').selectedOptions[0].textContent+', '+$('#flowMode').selectedOptions[0].textContent+'.';
  flowNode=null;sim();
+};
+
+
+let specialNode=null;
+function openSpecialConfig(n){
+ specialNode=n;const c=n.config||{};
+ $('#specialModalTitle').textContent=CATALOG[n.type].label+' configuration';
+ $('#pressureFields').style.display=n.type==='pressurevalve'?'block':'none';
+ $('#timerFields').style.display=n.type==='timedelay'?'block':'none';
+ $('#setPressure').value=c.setPressure!==undefined?c.setPressure:4;
+ $('#setPressureValue').textContent=Number($('#setPressure').value).toFixed(1)+' bar';
+ $('#delaySeconds').value=c.delay||3;
+ $('#delayValue').textContent=Number($('#delaySeconds').value).toFixed(1)+' s';
+ $('#timerMode').value=c.mode||'NO';
+ $('#specialModal').classList.add('open');
+}
+$('#setPressure').addEventListener('input',e=>$('#setPressureValue').textContent=Number(e.target.value).toFixed(1)+' bar');
+$('#delaySeconds').addEventListener('input',e=>$('#delayValue').textContent=Number(e.target.value).toFixed(1)+' s');
+$('#specialCancel').onclick=()=>{$('#specialModal').classList.remove('open');specialNode=null};
+$('#specialModal').addEventListener('pointerdown',e=>{if(e.target.id==='specialModal'){e.currentTarget.classList.remove('open');specialNode=null}});
+$('#specialOk').onclick=()=>{
+ if(!specialNode)return;pushHistory();
+ if(specialNode.type==='pressurevalve')specialNode.config={...(specialNode.config||{}),setPressure:Number($('#setPressure').value)};
+ else specialNode.config={...(specialNode.config||{}),delay:Number($('#delaySeconds').value),mode:$('#timerMode').value};
+ specialNode.timerStart=0;specialNode.state=0;
+ $('#specialModal').classList.remove('open');specialNode=null;sim();
 };
 
 /* picking exact ports first, then components/pipes/board */
@@ -882,10 +969,9 @@ function tap(e){
     const node=h.node;pendingValveTap=setTimeout(()=>{cycleValve(node);pendingValveTap=null},390);
    }
   }
+  else if(h.node.type==='pressurevalve'||h.node.type==='timedelay'){openSpecialConfig(h.node)}
   else if(h.node.type==='flow'||h.node.type==='check'){
-   const now=Date.now();
-   if(lastFlowTap.id===h.node.id&&now-lastFlowTap.time<380){lastFlowTap={id:null,time:0};openFlowConfig(h.node)}
-   else{lastFlowTap={id:h.node.id,time:now};$('#hint').textContent=CATALOG[h.node.type].label+': '+((h.node.config&&h.node.config.opening!==undefined)?h.node.config.opening:60)+'% opening. Double-tap to adjust.'}
+   openFlowConfig(h.node);
   }
   else if(h.node.type==='supply'){pushHistory();air=!air;sim()}
  }
