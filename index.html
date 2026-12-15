@@ -258,6 +258,7 @@ header>button,header .headerStack button{height:42px;min-height:42px;display:inl
    <li><b>Reset</b> clears all components and pipes. Undo can restore them.</li>
    <li>Dark/Light mode is remembered. Your circuit auto-saves on this device.</li>
   </ul>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--dim);cursor:pointer"><input id="helpNeverShow" type="checkbox" style="width:18px;height:18px;accent-color:var(--line)"> Never show again</label>
   <div class="configActions"><button id="helpClose" style="background:var(--line);color:#fff;font-weight:800">Got it</button></div>
  </div>
 </div>
@@ -508,6 +509,9 @@ function applyTheme(next){
 $('#theme').onclick=()=>applyTheme(theme==='dark'?'light':'dark');
 $('#utilityToggle').onclick=()=>{const open=$('#utilityWrap').classList.toggle('open');$('#utilityToggle').setAttribute('aria-expanded',open);$('#utilityToggle').textContent=open?'›':'⋯'};
 $('#helpBtn').onclick=()=>$('#helpModal').classList.add('open');
+// First-time help popup (unless user checked Never show again)
+try{if(!localStorage.getItem('pneumo-help-never'))setTimeout(()=>$('#helpModal').classList.add('open'),350)}catch(e){}
+$('#helpNeverShow').addEventListener('change',e=>{try{e.target.checked?localStorage.setItem('pneumo-help-never','1'):localStorage.removeItem('pneumo-help-never')}catch(err){}});
 $('#helpClose').onclick=()=>$('#helpModal').classList.remove('open');
 $('#helpModal').addEventListener('pointerdown',e=>{if(e.target.id==='helpModal')e.currentTarget.classList.remove('open')});
 applyTheme(theme);
