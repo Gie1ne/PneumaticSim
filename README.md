@@ -1,4 +1,4 @@
-# Pneumo Bench – 3D Pneumatic Trainer
+# Pneuma Sim – 3D Pneumatic Trainer Simulator
 
 A browser-based 3D pneumatic training board built with HTML, CSS, JavaScript, and Three.js.
 
